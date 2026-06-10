@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quality Control - Delta E Record</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for professional appearance */
+        body { background-color: #f3f4f6; }
+        .input-field {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            transition: all 0.2s;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        .input-field:invalid:focus {
+            border-color: #ef4444;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+        }
+        .cad-image {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            border-radius: 0.375rem;
+            background-color: #e5e7eb;
+        }
+        /* Loader */
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid #ffffff;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="text-gray-800 font-sans antialiased min-h-screen pb-12">
+
+    <header class="bg-blue-900 text-white shadow-md py-4 px-6 mb-8 sticky top-0 z-10">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold tracking-wider">INSPECTION SYSTEM <span class="text-blue-300">| Delta E Validation</span></h1>
+            <div id="status-indicator" class="flex items-center text-sm bg-blue-800 py-1 px-3 rounded-full">
+                <span class="w-2 h-2 rounded-full bg-yellow-400 mr-2 animate-pulse" id="status-dot"></span>
+                <span id="status-text">Connecting to Database...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4">
+        <form id="qcForm" onsubmit="handleFormSubmit(event)" class="space-y-8">
+            
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <h2 class="text-lg font-semibold border-b pb-2 mb-4 text-gray-700">Batch Information</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="chassisNo" class="block text-sm font-medium text-gray-700 mb-1">Chassis No. <span class="text-red-500">*</span></label>
+                        <input type="text" id="chassisNo" name="chassisNo" class="input-field" required oninput="validateForm()" placeholder="Enter Chassis Number">
+                    </div>
+                    <div>
+                        <label for="colorSelect" class="block text-sm font-medium text-gray-700 mb-1">Color Name <span class="text-red-500">*</span></label>
+                        <select id="colorSelect" name="color" class="input-field" required onchange="validateForm()">
+                            <option value="" disabled selected>Loading colors...</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+                    <div class="bg-gray-50 border-b border-gray-200 px-4 py-3">
+                        <h3 class="font-semibold text-gray-700">1. Front Cover</h3>
+                    </div>
+                    <div class="p-4 flex-grow flex flex-col gap-4">
+                        <div class="relative">
+                            <img src="https://drive.google.com/thumbnail?id=1sEOpTr3Yt9D9j1V1397zggalh8P9poaI&sz=w1000" alt="Front Cover CAD" class="cad-image">
+                            <p class="text-xs text-center text-gray-500 mt-2">ⓘ Check the ΔE point as marked in the CAD.</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 mt-auto">
+                            <div><label class="text-xs text-gray-500">ΔL *</label><input type="number" step="any" name="fc_dL" class="input-field mt-1" required oninput="validateForm()"></div>
+                            <div><label class="text-xs text-gray-500">Δa *</label><input type="number" step="any" name="fc_da" class="input-field mt-1" required oninput="validateForm()"></div>
+                            <div><label class="text-xs text-gray-500">Δb *</label><input type="number" step="any" name="fc_db" class="input-field mt-1" required oninput="validateForm()"></div>
+                            <div><label class="text-xs font-bold text-blue-600">ΔE *</label><input type="number" step="any" name="fc_dE" class="input-field mt-1 border-blue-300" required oninput="validateForm()"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+                    <div class="bg-gray-50 border-b border-gray-200 px-4 py-3">
+                        <h3 class="font-semibold text-gray-700">2. Rear Cover</h3>
+                    </div>
+                    <div class="p-4 flex-grow flex flex-col gap-4">
+                        <div class="relative">
+                            <img src="https://drive.google.com/thumbnail?id=1HB8UHY41Dh7ETudT3GVs4cwcwo8YH9rp&sz=w1000" alt="Rear Cover CAD" class="cad-image">
+                            <p class="text-xs text-center text-gray-500 mt-2">ⓘ Check the ΔE point as marked in the CAD.</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 mt-auto">
+                            <div><label class="text-xs text-gray-500">ΔL *</label><input type="number" step="any" name="rc_dL" class="input-field mt-1" required oninput="validateForm()"></div>
+                            <div><label class="text-xs text-gray-500">Δa *</label><input type="number" step="any" name="rc_da" class="input-field mt-1" required oninput="validateForm()"></div>
+                            <div><label class="text-xs text-gray-500">Δb *</label><input type="number" step="any" name="rc_db" class="input-field mt-1" required oninput="validateForm()"></div>
+                            <div><label class="text-xs font-bold text-blue-600">ΔE *</label><input type="number" step="any" name="rc_dE" class="input-field mt-1 border-blue-300" required oninput="validateForm()"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+                    <div class="bg-gray-50 border-b border-gray-200 px-4 py-3">
+                        <h3 class="font-semibold text-gray-700">3. Middle Seat</h3>
+                    </div>
+                    <div class="p-4 flex-grow flex flex-col gap-4">
+                        <div class="relative">
+                            <img src="https://drive.google.com/thumbnail?id=1Vxc4CR4p_p_pdNplhlK-B98M1sYSdXv9&sz=w1000" alt="Middle Seat CAD" class="cad-image">
+                            <p class="text-xs text-center text-gray-500 mt-2">ⓘ Check the ΔE point as marked in the CAD.</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 mt-auto">
+                            <div><label class="text-xs text-gray-500">ΔL *</label><input type="number" step="any" name="ms_dL" class="input-field mt-1" required oninput="validateForm()"></div>
+                            <div><label class="text-xs text-gray-500">Δa *</label><input type="number" step="any" name="ms_da" class="input-field mt-1" required oninput="validateForm()"></div>
+                            <div><label class="text-xs text-gray-500">Δb *</label><input type="number" step="any" name="ms_db" class="input-field mt-1" required oninput="validateForm()"></div>
+                            <div><label class="text-xs font-bold text-blue-600">ΔE *</label><input type="number" step="any" name="ms_dE" class="input-field mt-1 border-blue-300" required oninput="validateForm()"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end border-t border-gray-200 pt-6 mt-6">
+                <span id="validationMsg" class="text-sm text-red-500 mr-4 font-medium transition-opacity duration-300">Please fill out all 14 fields to submit.</span>
+                <button type="submit" id="submitBtn" disabled class="flex items-center bg-gray-400 text-white px-8 py-3 rounded-md font-semibold cursor-not-allowed transition-colors">
+                    <span id="btnText">Submit Inspection Data</span>
+                    <div id="btnLoader" class="loader ml-3"></div>
+                </button>
+            </div>
+            
+            <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 px-6 py-3 rounded-lg shadow-lg text-white font-medium flex items-center z-50">
+                <span id="toastIcon" class="mr-2"></span>
+                <span id="toastMsg"></span>
+            </div>
+        </form>
+    </main>
+
+    <script>
+        // นำ Web App URL ที่ได้จากขั้นตอนที่ 1 มาใส่ตรงนี้!
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyEha2CDZBKBp7_he4eaaiMISs6Csebskxi66KihR4PXQjJoG2k-w1LQbA0wO6eWOxezw/exec";
+
+        // Initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            loadColors();
+            validateForm(); 
+        });
+
+        // ดึงข้อมูลสีผ่าน GET Request
+        async function loadColors() {
+            try {
+                const response = await fetch(GAS_API_URL + "?action=getColors");
+                const colors = await response.json();
+                populateDropdown(colors);
+            } catch (err) {
+                handleConnectionError(err);
+            }
+        }
+
+        function populateDropdown(colors) {
+            const select = document.getElementById('colorSelect');
+            select.innerHTML = '<option value="" disabled selected>Select an official color...</option>';
+            
+            colors.forEach(color => {
+                const option = document.createElement('option');
+                option.value = color;
+                option.textContent = color;
+                select.appendChild(option);
+            });
+
+            document.getElementById('status-dot').classList.replace('bg-yellow-400', 'bg-green-400');
+            document.getElementById('status-dot').classList.remove('animate-pulse');
+            document.getElementById('status-text').textContent = 'System Online';
+        }
+
+        function handleConnectionError(err) {
+            document.getElementById('status-dot').classList.replace('bg-yellow-400', 'bg-red-500');
+            document.getElementById('status-text').textContent = 'Database Disconnected';
+            showToast('Failed to load colors from database.', 'error');
+            console.error(err);
+        }
+
+        function validateForm() {
+            const form = document.getElementById('qcForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const validationMsg = document.getElementById('validationMsg');
+            
+            const isValid = form.checkValidity();
+
+            if (isValid) {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('bg-gray-400', 'cursor-not-allowed');
+                submitBtn.classList.add('bg-blue-600', 'hover:bg-blue-700', 'shadow-md');
+                validationMsg.style.opacity = '0';
+            } else {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
+                submitBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'shadow-md');
+                validationMsg.style.opacity = '1';
+            }
+        }
+
+        // ส่งข้อมูลแบบ POST Request
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('btnText');
+            const btnLoader = document.getElementById('btnLoader');
+            
+            btn.disabled = true;
+            btnText.textContent = "Saving...";
+            btnLoader.style.display = "block";
+
+            const formData = new FormData(event.target);
+            const dataObj = Object.fromEntries(formData.entries());
+
+            try {
+                // ยิงข้อมูลไปที่ Google Apps Script แบบ POST
+                const response = await fetch(GAS_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8', 
+                        // ใช้ text/plain เพื่อป้องกันปัญหา CORS Preflight ใน GAS
+                    },
+                    body: JSON.stringify(dataObj)
+                });
+                
+                const result = await response.json();
+                onSuccess(result);
+            } catch (error) {
+                onError(error);
+            }
+        }
+
+        function onSuccess(response) {
+            resetButton();
+            if (response.success) {
+                showToast(response.message, 'success');
+                document.getElementById('qcForm').reset();
+                validateForm();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                showToast(response.message, 'error');
+            }
+        }
+
+        function onError(error) {
+            resetButton();
+            showToast("Failed to communicate with server.", 'error');
+            console.error(error);
+        }
+
+        function resetButton() {
+            const btnText = document.getElementById('btnText');
+            const btnLoader = document.getElementById('btnLoader');
+            btnText.textContent = "Submit Inspection Data";
+            btnLoader.style.display = "none";
+            validateForm(); 
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMsg.textContent = message;
+            
+            if (type === 'success') {
+                toast.classList.add('bg-green-600');
+                toast.classList.remove('bg-red-600');
+                toastIcon.innerHTML = '✓';
+            } else {
+                toast.classList.add('bg-red-600');
+                toast.classList.remove('bg-green-600');
+                toastIcon.innerHTML = '⚠';
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
